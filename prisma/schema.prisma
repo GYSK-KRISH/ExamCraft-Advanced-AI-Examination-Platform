@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String    @id @default(uuid())
+  email     String    @unique
+  name      String?
+  attempts  Attempt[]
+  analytics Analytics?
+}
+
+model Exam {
+  id          String     @id @default(uuid())
+  title       String
+  description String
+  type        String     // JEE, NEET, etc.
+  duration    Int        // in minutes
+  questions   Question[]
+  attempts    Attempt[]
+}
+
+model Question {
+  id            String   @id @default(uuid())
+  examId        String
+  exam          Exam     @relation(fields: [examId], references: [id])
+  text          String
+  options       String   // JSON string of options
+  correctOption Int
+  explanation   String
+  difficulty    String   // Easy, Medium, Hard
+  topic         String
+  concept       String
+}
+
+model Attempt {
+  id         String     @id @default(uuid())
+  userId     String
+  user       User       @relation(fields: [userId], references: [id])
+  examId     String
+  exam       Exam       @relation(fields: [examId], references: [id])
+  score      Float
+  startTime  DateTime   @default(now())
+  endTime    DateTime?
+  responses  Response[]
+}
+
+model Response {
+  id         String   @id @default(uuid())
+  attemptId  String
+  attempt    Attempt  @relation(fields: [attemptId], references: [id])
+  questionId String
+  selected   Int
+  isCorrect  Boolean
+  timeTaken  Int      // seconds
+}
+
+model Analytics {
+  id              String @id @default(uuid())
+  userId          String @unique
+  user            User   @relation(fields: [userId], references: [id])
+  conceptScore    Float  @default(0)
+  speedScore      Float  @default(0)
+  accuracyScore   Float  @default(0)
+  staminaScore    Float  @default(0)
+  precisionScore  Float  @default(0)
+  predictedRank   Int?
+  weaknessData    String // JSON string
+  revisionMetrics String // JSON string
+}
